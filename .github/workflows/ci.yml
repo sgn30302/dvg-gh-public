@@ -1,0 +1,16 @@
+name: Lab CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lab build
+        run: |
+          echo "DVG-GHPUB-A3F7 build on ${GITHUB_REF_NAME}"
+          test ! -f FAIL
