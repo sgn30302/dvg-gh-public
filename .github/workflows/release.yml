@@ -1,0 +1,14 @@
+name: Lab Release
+on:
+  push:
+    branches: ["release/*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lab package
+        run: echo "DVG-GHPUB-A3F7 release package for ${GITHUB_REF_NAME}"
