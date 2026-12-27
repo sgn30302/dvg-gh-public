@@ -1,0 +1,55 @@
+name: Lab Seed
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    env:
+      MARK: DVG-GHPUB-A3F7
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create synthetic commits and branches
+        run: |
+          set -euo pipefail
+          as() { git config user.name "$1"; git config user.email "$2"; }
+          add() { mkdir -p "$(dirname "$1")"; printf '%s\n' "$2" > "$1"; git add "$1"; git commit -q -m "$3"; }
+          branch() { git checkout -q -B "$1" "$base"; }
+          as "Alex Lab" "alex.lab@example.com"
+          add src/app.py "# $MARK sample application" "$MARK-101 Add sample application"
+          as "Blair Lab" "blair.lab@example.com"
+          add docs/guide.md "$MARK sample guide" "$MARK-102 Add sample guide"
+          as "Alex Lab" "alex.lab@example.com"
+          add src/config.py "# $MARK sample configuration" "$MARK-103 Add sample configuration"
+          git push -q origin HEAD:main
+          base=$(git rev-parse HEAD)
+          branch feature/login
+          as "Alex Lab" "alex.lab@example.com"
+          add src/login.py "# $MARK login form" "$MARK-201 Add login form"
+          add src/session.py "# $MARK session handling" "$MARK-202 Add session handling"
+          git push -q origin feature/login
+          branch feature/docs
+          as "Blair Lab" "blair.lab@example.com"
+          add docs/install.md "$MARK install notes" "$MARK-301 Add install notes"
+          git push -q origin feature/docs
+          branch bugfix/abandoned
+          as "Casey Lab" "casey.lab@example.com"
+          add src/old.py "# $MARK abandoned idea" "$MARK-401 Try abandoned idea"
+          git push -q origin bugfix/abandoned
+          branch bugfix/failing-build
+          as "Casey Lab" "casey.lab@example.com"
+          add FAIL "$MARK build must fail here" "$MARK-501 Break the build on purpose"
+          git push -q origin bugfix/failing-build
+          branch release/1.0
+          as "Blair Lab" "blair.lab@example.com"
+          add VERSION "1.0 $MARK" "$MARK-601 Prepare release 1.0"
+          git push -q origin release/1.0
+      - name: Start builds
+        run: |
+          for b in main feature/login bugfix/failing-build release/1.0; do gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$b"; sleep 3; done
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref release/1.0
